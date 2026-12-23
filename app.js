@@ -36,6 +36,7 @@
     type: "",
     verification: "",
     preset: "",
+    category: "",
     favoritesOnly: false,
     favorites: new Set(loadFavorites()),
   };
@@ -100,7 +101,7 @@
       rehab: () => /있음/.test(item.rehabDept),
       inpatient: () => /입원|요양입원/.test(item.careType),
       care: () => /요양병원/.test(item.type) || /요양재활|재활요양/.test(text) || /요양/.test(item.inclusion + " " + item.careType),
-      recovery: () => /지정/.test(item.recovery),
+      recovery: () => item.recovery === "지정(제3기)",
       workers: () => /인증|공단/.test(item.workersComp + " " + item.specialty + " " + item.notes),
       auto: () => /가능|자동차/.test(item.autoInsurance) && !/해당없음|확인필요/.test(item.autoInsurance),
       oriental: () => /한의원|한방병원/.test(item.type) || /한방재활/.test(text),
@@ -148,6 +149,7 @@
       if (state.verification === "verified" && !VERIFIED.test(item.verification)) return false;
       if (state.verification === "call" && !NEEDS_CALL.test(`${item.verification} ${item.notes}`)) return false;
       if (!presetMatches(item, state.preset)) return false;
+      if (state.category && item.category !== state.category) return false;
       if (state.favoritesOnly && !state.favorites.has(String(item.id))) return false;
       return true;
     });
@@ -421,13 +423,14 @@
   }
 
   function resetAll() {
-    Object.assign(state, { query: "", district: "", type: "", verification: "", preset: "", favoritesOnly: false });
+    Object.assign(state, { query: "", district: "", type: "", verification: "", preset: "", category: "", favoritesOnly: false });
     elements.search.value = "";
     elements.district.value = "";
     elements.type.value = "";
     elements.verification.value = "";
     elements.favoriteToggle.setAttribute("aria-pressed", "false");
     document.querySelectorAll("[data-preset]").forEach((button) => button.classList.remove("active"));
+    document.querySelectorAll("[data-category]").forEach((button) => button.classList.remove("active"));
     document.querySelectorAll("#districtRow .drawer-chip").forEach((el) => {
       el.classList.toggle("active", (el.dataset.district || "") === "");
     });
@@ -640,4 +643,12 @@
 
   populateFilters();
   render();
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-category]");
+    if (!button) return;
+    state.category = state.category === button.dataset.category ? "" : button.dataset.category;
+    document.querySelectorAll("[data-category]").forEach((item) => item.classList.toggle("active", item.dataset.category === state.category));
+    render();
+  });
 })();
